@@ -13,23 +13,20 @@ import Data.Ord (Down (..))
 main :: IO ()
 main = do
   input <- readFile "2026/1.txt"
-  print $ answers Down input -- Down sorts most to least
-  print $ answers id input -- id sorts least to most
+  let freqs = counts . parse $ input
+  print $ solve Down freqs -- Down sorts most to least
+  print $ solve id freqs -- id sorts least to most
 
-answers :: (Ord a) => (Int -> a) -> String -> Int
-answers orderFn input =
-  input
-    & parse
-    & counts
-    & (order orderFn)
+solve :: (Ord a) => (Int -> a) -> [(Integer, Int)] -> Integer
+solve orderFn freqs =
+  freqs
+    & sortOn (orderFn . snd)
+    & map fst
     & take 3
     & product
 
-parse :: String -> [Int]
+parse :: String -> [Integer]
 parse input = map read (lines input)
 
 counts :: (Ord a) => [a] -> [(a, Int)]
 counts xs = [(x, 1 + length rest) | (x : rest) <- group (sort xs)]
-
-order :: (Ord b) => (Int -> b) -> [(a, Int)] -> [a]
-order orderFn = map fst . sortOn (orderFn . snd)
