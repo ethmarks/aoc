@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 const raw = readFileSync("2026/1.txt", "utf-8");
 const parsed = raw.trim().split("\n").map(Number);
 
-const map = new Map();
+const frequencies = new Map();
 
-for (const num of parsed) map.set(num, (map.get(num) ?? 0) + 1);
+for (const num of parsed) frequencies.set(num, (frequencies.get(num) ?? 0) + 1);
 
-const arr = Array.from(map.entries());
+const arr = Array.from(frequencies.entries());
 
 const mostCommon = arr.toSorted(([_, a], [__, b]) => b - a).slice(0, 3);
 const answer1 = mostCommon.map(([id, _]) => id).reduce((arr, id) => arr * id);
