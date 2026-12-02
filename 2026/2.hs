@@ -8,36 +8,26 @@
 -- the robot to travel?
 --
 
-import Data.Function ((&))
-import Data.List (elemIndex, sort)
+import Data.List (elemIndex, sortOn)
 import Data.Maybe (mapMaybe)
 
 main :: IO ()
 main = do
   input <- readFile "2026/2.txt"
-  let waypoints = mapMaybe colorToIndex $ 'r' : input
-  let distances = zipWith distance waypoints (drop 1 waypoints)
-  print $ sum distances
+  let waypoints = mapMaybe (`elemIndex` "roygbv") $ 'r' : input
+  let rearranged = sortOn priority waypoints
 
-  let priorities = mapMaybe colorToPriority $ 'r' : input
-  let maxProgram = sort priorities
-  let maxWaypoints = mapMaybe (colorToIndex . priorityToColor) maxProgram
-  let maxDistances = zipWith distance maxWaypoints (drop 1 maxWaypoints)
-  print $ sum maxDistances
+  print $ totalDistance waypoints
+  print $ totalDistance rearranged
 
-colorToIndex :: Char -> Maybe Int
-colorToIndex color = color `elemIndex` "roygbv"
-
--- reverse rainbow order, but starting at r
-priorities = "rvbgyo" :: String
-
-colorToPriority :: Char -> Maybe Int
-colorToPriority color = color `elemIndex` priorities
-
-priorityToColor :: Int -> Char
-priorityToColor color = priorities !! color
+totalDistance :: [Int] -> Int
+totalDistance waypoints = sum $ zipWith distance waypoints (drop 1 waypoints)
 
 distance :: Int -> Int -> Int
 distance start end
   | end > start = end - start
   | otherwise = 6 - (start - end)
+
+-- reverse order, except for 0, which remains 0
+priority :: Int -> Int
+priority i = (6 - i) `mod` 6
