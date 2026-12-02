@@ -1,6 +1,6 @@
-year := `date +%Y`
+currentYear := `date +%Y`
 
-run day:
+run day year=currentYear:
     runghc {{ year }}/{{ day }}.hs
 
 alias d := run
