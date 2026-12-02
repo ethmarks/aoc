@@ -5,6 +5,7 @@
 --
 
 import Data.Function ((&))
+import Data.List (elemIndex, (!?))
 import Data.Maybe (mapMaybe)
 
 main :: IO ()
@@ -17,24 +18,21 @@ main = do
 answer :: String -> Int
 answer input =
   input
-    & mapMaybe parseWaypoint -- mapMaybe skips Nothings
+    & mapMaybe colorToNum -- mapMaybe skips Nothings
     & (0 :) -- starts at red aka 0
     & (\waypoints -> zipWith distance waypoints (drop 1 waypoints))
     & sum
 
-parseWaypoint :: Char -> Maybe Int
-parseWaypoint char = case char of
-  'r' -> Just 0
-  'o' -> Just 1
-  'y' -> Just 2
-  'g' -> Just 3
-  'b' -> Just 4
-  'v' -> Just 5
-  _ -> Nothing
+colors = "roygbv" :: String
+
+colorToNum :: Char -> Maybe Int
+colorToNum char = char `elemIndex` colors
+
+numToColor :: Int -> Char
+numToColor num = colors !! num
 
 distance :: Int -> Int -> Int
 distance start end
-  | end == start = 6
   | end > start = end - start
   | otherwise = 6 - (start - end)
 
