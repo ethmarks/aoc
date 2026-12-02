@@ -36,10 +36,11 @@ distance :: Int -> Int -> Int
 distance start end
   | end == start = 6
   | end > start = end - start
-  | otherwise = 6 - (end - start)
+  | otherwise = 6 - (start - end)
 
 doTests = True :: Bool
 
+-- in retrospect, these tests were kinda a huge waste of time lol
 tests :: Maybe String
 tests =
   case failures of
