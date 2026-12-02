@@ -4,15 +4,23 @@
 -- the robot to travel?
 --
 
+import Data.Function ((&))
 import Data.Maybe (mapMaybe)
 
 main :: IO ()
 main = do
   input <- readFile "2026/2.txt"
-  let waypoints = 0 : mapMaybe parseWaypoint input -- mapMaybe skips Nothings
-  let distances = zipWith distance waypoints (drop 1 waypoints)
-  let total = sum distances
-  print total
+  case tests of
+    Nothing -> print $ answer input
+    Just err -> putStrLn err
+
+answer :: String -> Int
+answer input =
+  input
+    & mapMaybe parseWaypoint -- mapMaybe skips Nothings
+    & (0 :) -- starts at red aka 0
+    & (\waypoints -> zipWith distance waypoints (drop 1 waypoints))
+    & sum
 
 parseWaypoint :: Char -> Maybe Int
 parseWaypoint char = case char of
@@ -29,3 +37,24 @@ distance start end
   | end == start = 6
   | end > start = end - start
   | otherwise = 6 - (end - start)
+
+doTests = True :: Bool
+
+tests :: Maybe String
+tests =
+  case failures of
+    [] -> Nothing
+    _ -> Just ("\n" ++ unlines failures)
+  where
+    cases =
+      [ ("roygbv", 11),
+        ("vbgyor", 30),
+        ("vvvvvv", 35)
+      ]
+    failures =
+      [ input ++ " is " ++ show actual ++ ", should be " ++ show expected
+      | (input, expected) <- cases,
+        let actual = answer input,
+        actual /= expected,
+        doTests
+      ]
