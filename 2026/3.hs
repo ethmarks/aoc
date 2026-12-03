@@ -4,18 +4,16 @@
 -- the map contain?
 --
 
-import Data.Maybe (mapMaybe)
-
 main :: IO ()
 main = do
   input <- readFile "2026/3.txt"
   let rows = map (map (== '#')) $ lines input
-  print $ solve rows
+  print $ solve1 rows
 
-solve :: [[Bool]] -> Int
-solve rows =
-  sum
-    [ 1
+solve1 :: [[Bool]] -> Int
+solve1 rows =
+  length
+    [ ()
     | rowIdx <- [0 .. ((length rows) - 1)],
       let top = (rows !! rowIdx),
       left <- [0 .. length top - 1],
