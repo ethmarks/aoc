@@ -14,12 +14,12 @@ solve1 :: [[Bool]] -> Int
 solve1 rows =
   length
     [ ()
-    | rowIdx <- [0 .. ((length rows) - 1)],
-      let top = (rows !! rowIdx),
+    | rowIdx <- [0 .. length rows - 1],
+      let top = rows !! rowIdx,
       left <- [0 .. length top - 1],
       size <- [1 .. length top - 1 - max rowIdx left],
       let right = left + size,
-      let bottom = (rows !! (rowIdx + size)),
+      let bottom = rows !! (rowIdx + size),
       top !! left,
       top !! right,
       bottom !! left,
