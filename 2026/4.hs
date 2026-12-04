@@ -9,7 +9,7 @@
 
 import Control.Monad (join, replicateM)
 import Data.Function ((&))
-import Data.List (find)
+import Data.List (find, transpose)
 
 main :: IO ()
 main = do
@@ -19,7 +19,6 @@ main = do
         input
           & lines
           & map solve
-          & map length
           & sum
 
   let part2 =
@@ -27,18 +26,37 @@ main = do
           & lines
           & join
           & solve
-          & length
 
   print part1
   print part2
 
-solve :: String -> String
-solve barcode = case find (check barcode) allPrograms of
+solve :: String -> Int
+solve barcode = case find (checkLen barcode) [1 ..] of
   Just x -> x
   Nothing -> error "no matching program was found, somehow"
 
-check :: String -> String -> Bool
-check barcode program = and $ zipWith checkDigit barcode (cycle program)
+checkLen :: String -> Int -> Bool
+checkLen barcode len = all checkChunk (transpose $ chunks barcode len)
+
+checkChunk :: String -> Bool
+checkChunk = allEqual . filter (/= '?')
+
+allEqual :: (Eq a) => [a] -> Bool
+allEqual [] = True
+allEqual (x : xs) = all (== x) xs
+
+chunks :: String -> Int -> [String]
+chunks [] _ = []
+chunks barcode len = take len barcode : chunks (drop len barcode) len
+
+-- brute force method, which is much more fun, but O(6^n)
+solveBrute :: String -> Int
+solveBrute barcode = case find (checkProgram barcode) allPrograms of
+  Just x -> length x
+  Nothing -> error "no matching program was found, somehow"
+
+checkProgram :: String -> String -> Bool
+checkProgram barcode program = and $ zipWith checkDigit barcode (cycle program)
 
 checkDigit :: Char -> Char -> Bool
 checkDigit '?' _ = True
