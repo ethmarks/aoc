@@ -3,11 +3,13 @@
 -- Part 1: Figure out the fewest number of instructions required to reprint
 -- each barcode in the list. What is the total number of required instructions?
 --
+-- Part 2: What is the fewest number of instructions required to reprint the
+-- single giant barcode?
+--
 
 import Control.Monad (join, replicateM)
 import Data.Function ((&))
-import Data.List (elemIndex, find)
-import Data.Maybe (mapMaybe)
+import Data.List (find)
 
 main :: IO ()
 main = do
@@ -19,7 +21,16 @@ main = do
           & map solve
           & map length
           & sum
+
+  let part2 =
+        input
+          & lines
+          & join
+          & solve
+          & length
+
   print part1
+  print part2
 
 solve :: String -> String
 solve barcode = case find (check barcode) allPrograms of
@@ -36,6 +47,6 @@ checkDigit b p = b == p
 allPrograms :: [String]
 allPrograms =
   [ xs
-  | length <- [1 ..],
-    xs <- replicateM length "roygbv"
+  | len <- [1 ..],
+    xs <- replicateM len "roygbv"
   ]
