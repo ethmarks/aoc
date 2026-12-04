@@ -30,7 +30,7 @@ check :: String -> String -> Bool
 check barcode program = and $ zipWith checkDigit barcode (cycle program)
 
 checkDigit :: Char -> Char -> Bool
-checkDigit '?' _ = True -- zero means question mark wildcard
+checkDigit '?' _ = True
 checkDigit b p = b == p
 
 allPrograms :: [String]
