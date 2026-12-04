@@ -4,7 +4,7 @@
 -- each barcode in the list. What is the total number of required instructions?
 --
 
-import Control.Monad (mapM_, replicateM)
+import Control.Monad (join, replicateM)
 import Data.Function ((&))
 import Data.List (elemIndex, find)
 import Data.Maybe (mapMaybe)
@@ -12,10 +12,15 @@ import Data.Maybe (mapMaybe)
 main :: IO ()
 main = do
   input <- readFile "2026/4.txt"
-  let barcodes = map parse $ lines input
-  let solutions = map solve barcodes
-  mapM_ print solutions
-  print $ (sum . map length) solutions
+
+  let part1 =
+        input
+          & lines
+          & map parse
+          & map solve
+          & map length
+          & sum
+  print part1
 
 parse :: String -> [Int]
 parse = mapMaybe (`elemIndex` "?roygbv")
@@ -26,10 +31,10 @@ solve barcode = case find (check barcode) allPrograms of
   Nothing -> error "no matching program was found, somehow"
 
 check :: [Int] -> [Int] -> Bool
-check barcode program = all (== True) $ zipWith checkDigit barcode (cycle program)
+check barcode program = and $ zipWith checkDigit barcode (cycle program)
 
 checkDigit :: Int -> Int -> Bool
-checkDigit 0 _ = True -- zero means question mark
+checkDigit 0 _ = True -- zero means question mark wildcard
 checkDigit b p = b == p
 
 allPrograms :: [[Int]]
