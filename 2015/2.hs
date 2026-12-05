@@ -7,32 +7,41 @@
 --
 {-# LANGUAGE OverloadedStrings #-}
 
+import Data.Function ((&))
 import Data.List (sort)
-import Data.Text (Text, splitOn, unpack)
+import Data.Maybe (mapMaybe)
+import Data.Text qualified as T
 import Data.Text.IO qualified as TIO
+import Text.Read (readMaybe)
 
 main :: IO ()
 main = do
   input <- TIO.readFile "2015/2.txt"
-  let parsed = map parse $ init $ splitOn "\n" input
+  let dims =
+        input
+          & T.lines
+          & mapMaybe (traverse (readMaybe . T.unpack) . T.splitOn "x")
 
-  let part1 = sum $ map solve1 parsed
-  let part2 = sum $ map solve2 parsed
+  let part1 = sum $ map solve1 dims
+  let part2 = sum $ map solve2 dims
 
-  print $ part1
-  print $ part2
+  print part1
+  print part2
 
 solve1 :: [Int] -> Int
-solve1 dims = (minimum sides) + sum (map (* 2) sides)
+solve1 [l, w, h] =
+  sides
+    & map (* 2)
+    & sum
+    & (+) (minimum sides)
   where
-    sides =
-      [dims !! 0 * dims !! 1, dims !! 1 * dims !! 2, dims !! 2 * dims !! 0]
+    sides = [l * w, w * h, h * l]
 
 solve2 :: [Int] -> Int
-solve2 dims = bow + ((sorted !! 0) * 2 + (sorted !! 1) * 2)
-  where
-    sorted = sort dims
-    bow = product dims
-
-parse :: Text -> [Int]
-parse str = map (read . unpack) $ splitOn "x" str
+solve2 dims =
+  dims
+    & sort
+    & take 2
+    & map (* 2)
+    & sum
+    & (+) (product dims)
