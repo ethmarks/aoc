@@ -17,28 +17,22 @@ main = do
   input <- readFile "2026/5.txt"
   let buttons = words input
 
-  let part1 = solve1 buttons
-  let part2 = solve2 buttons
+  let part1 =
+        [ foldl press 0 combination
+        | combination <- replicateM 3 buttons
+        ]
+          & nub
+          & sum
+  let part2 =
+        ([0], [0])
+          & iterate (expand buttons)
+          & dropWhile (not . null . snd)
+          & (\(x : xs) -> x)
+          & fst
+          & sum
 
   print part1
   print part2
-
-solve1 :: [String] -> Int
-solve1 buttons =
-  [ foldl press 0 combination
-  | combination <- replicateM 3 buttons
-  ]
-    & nub
-    & sum
-
-solve2 :: [String] -> Int
-solve2 buttons =
-  ([0], [0])
-    & iterate (expand buttons)
-    & dropWhile (not . null . snd)
-    & (\(x : xs) -> x)
-    & fst
-    & sum
 
 step :: [String] -> Int -> [Int]
 step buttons val =
