@@ -16,18 +16,13 @@ main :: IO ()
 main = do
   input <- readFile "2026/5.txt"
   let buttons = words input
+  let layers = iterate (expand buttons) ([0], [0])
 
-  let part1 =
-        [ foldl press 0 combination
-        | combination <- replicateM 3 buttons
-        ]
-          & nub
-          & sum
+  let part1 = layers !! 3 & fst & sum
   let part2 =
-        ([0], [0])
-          & iterate (expand buttons)
+        layers
           & dropWhile (not . null . snd)
-          & (\(x : xs) -> x)
+          & (\(x : _) -> x)
           & fst
           & sum
 
