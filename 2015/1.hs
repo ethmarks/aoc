@@ -11,7 +11,7 @@ import Data.Maybe (mapMaybe)
 
 main :: IO ()
 main = do
-  input <- readFile "2015/1.txt"
+  input <- getContents
   let parsed = mapMaybe parse input
 
   let part1 = sum parsed

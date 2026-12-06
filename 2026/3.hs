@@ -11,7 +11,7 @@ import Data.Set qualified as Set
 
 main :: IO ()
 main = do
-  input <- readFile "2026/3.txt"
+  input <- getContents
   let trees = parse input
   print $ solve trees (== 0) -- dr must be 0 for part 1
   print $ solve trees (>= 0)

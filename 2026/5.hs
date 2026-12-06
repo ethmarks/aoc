@@ -14,7 +14,7 @@ import Numeric (showOct)
 
 main :: IO ()
 main = do
-  input <- readFile "2026/5.txt"
+  input <- getContents
   let buttons = words input
   let layers = iterate (expand buttons) ([0], [0])
 

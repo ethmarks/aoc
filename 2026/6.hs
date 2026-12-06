@@ -17,7 +17,7 @@ import Data.Text.IO qualified as TIO
 
 main :: IO ()
 main = do
-  input <- TIO.readFile "2026/6.txt"
+  input <- TIO.getContents
 
   let connections = foldl' parse M.empty (T.lines input)
   let row0 = firstRow connections

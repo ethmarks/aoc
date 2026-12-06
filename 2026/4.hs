@@ -13,7 +13,7 @@ import Data.List (find, transpose)
 
 main :: IO ()
 main = do
-  input <- readFile "2026/4.txt"
+  input <- getContents
 
   let part1 =
         input

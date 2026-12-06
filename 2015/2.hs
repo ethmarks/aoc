@@ -16,7 +16,7 @@ import Text.Read (readMaybe)
 
 main :: IO ()
 main = do
-  input <- TIO.readFile "2015/2.txt"
+  input <- TIO.getContents
   let dims =
         input
           & T.lines

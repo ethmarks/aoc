@@ -12,7 +12,7 @@ import Data.Ord (Down (..))
 
 main :: IO ()
 main = do
-  input <- readFile "2026/1.txt"
+  input <- getContents
   let freqs = counts . parse $ input
   print $ solve Down freqs -- Down sorts most to least
   print $ solve id freqs -- id sorts least to most

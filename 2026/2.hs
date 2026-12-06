@@ -13,7 +13,7 @@ import Data.Maybe (mapMaybe)
 
 main :: IO ()
 main = do
-  input <- readFile "2026/2.txt"
+  input <- getContents
   let waypoints = mapMaybe (`elemIndex` "roygbv") $ 'r' : input
   let rearranged = sortOn priority waypoints
 
