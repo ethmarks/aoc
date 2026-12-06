@@ -1,6 +1,7 @@
 -- Advent of Code 2026 Day 6
 --
--- Part 1:
+-- Part 1: Analyze the wire connections described in the instruction manual.
+-- What is the ID of the light which is exactly in the middle of the grid?
 --
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -16,31 +17,24 @@ main = do
   input <- TIO.readFile "2026/6.txt"
   let connections = foldl' parse M.empty (T.lines input)
 
+  let row0 = firstRow connections
+  let grid :: Grid =
+        iterate (nextRow connections) (S.fromList row0, row0)
+          & take (length row0)
+          & map snd
+          & coordify
+          & concat
+          & M.fromList
+
   let part1 =
-        connections
-          & iterate peel
-          & dropWhile (\map -> M.size map > 1)
-          & (\(x : _) -> x)
-          & M.toList
-          & (\(x : _) -> x)
+        grid
+          & M.filter (== (midpoint, midpoint))
+          & M.findMin
           & fst
-
-  let part2 = grid
         where
-          row0 = firstRow connections
-          placed = S.fromList row0
-
-          grid :: Grid
-          grid =
-            iterate (nextRow connections) (placed, row0)
-              & take (length row0)
-              & map snd
-              & zipWith (\rowIdx row -> zipWith (\colIdx cell -> (cell, (rowIdx, colIdx))) [0 ..] row) [0 ..]
-              & concat
-              & M.fromList
+          midpoint = (length row0 - 1) `div` 2
 
   print part1
-  print part2
 
 type Grid = M.Map T.Text (Int, Int)
 
@@ -51,10 +45,19 @@ nextRow connections (placed, prevRow) = (placedNext, rowNext)
     rowNext = map down prevRow
     placedNext = S.union placed (S.fromList rowNext)
 
+coordify :: [[a]] -> [[(a, (Int, Int))]]
+coordify list =
+  [ [(cell, (r, c)) | (c, cell) <- zip [0 ..] row]
+  | (r, row) <- zip [0 ..] list
+  ]
+
 firstRow :: Connections -> [T.Text]
 firstRow connections = reverse (go [c1, c0])
   where
-    (c0, c0Neighbors) = connections & M.filter (\s -> S.size s == 2) & M.findMin
+    (c0, c0Neighbors) =
+      connections
+        & M.filter (\s -> S.size s == 2)
+        & M.findMin
     c1 = S.findMin c0Neighbors
 
     degree node = S.size (connections M.! node)
@@ -68,16 +71,32 @@ firstRow connections = reverse (go [c1, c0])
 
 type Connections = M.Map T.Text (S.Set T.Text)
 
-peel :: Connections -> Connections
-peel m = M.map (S.intersection alive) filtered
-  where
-    filtered = M.filter (\set -> S.size set == 4) m
-    alive = M.keysSet filtered
-
 parse :: Connections -> T.Text -> Connections
 parse acc line =
-  foldr (\acc connect -> M.insertWith S.union acc (S.singleton node) connect) acc' connects
+  foldr (\connect acc -> M.insertWith S.union connect (S.singleton node) acc) acc' connects
   where
     [node, rhs] = T.splitOn "-" line
     connects = T.splitOn "," rhs
     acc' = M.insertWith S.union node (S.fromList connects) acc
+
+-- my original algorithm for part 1, when I was procrastinating on building the
+-- grid because I didn't think I needed to
+peel :: Connections -> T.Text
+peel connections =
+  connections
+    & iterate step
+    & dropWhile (\map -> M.size map > 1)
+    & hd
+    & M.findMin
+    & fst
+  where
+    step :: Connections -> Connections
+    step m = M.map (S.intersection alive) filtered
+      where
+        filtered = M.filter (\set -> S.size set == 4) m
+        alive = M.keysSet filtered
+
+-- if -Wall doesn't want me to use `head`, ill just make my own :/
+hd :: [a] -> a
+hd [] = error "empty list passed to head"
+hd (x : _) = x
