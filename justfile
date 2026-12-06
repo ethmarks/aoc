@@ -10,6 +10,10 @@ compile day=currentDay year=currentYear:
 bench day=currentDay year=currentYear:
     hyperfine -S './{{ year }}/{{ day }} < {{ year }}/{{ day }}.txt'
 
+purge:
+    find . -type f \( -name "*.o" -o -name "*.hi" -o -regex ".*/20[0-9][0-9]/[0-9][0-9]?" \) -delete
+
 alias d := run
 alias c := compile
 alias b := bench
+alias p := purge
