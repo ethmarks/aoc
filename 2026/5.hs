@@ -19,7 +19,7 @@ main = do
   let buttons = words input
   let layers = iterate (expand buttons) (IS.singleton 0, IS.singleton 0)
 
-  let part1 = layers !! 3 & fst & IS.toList & sum
+  let part1 = layers !! 3 & fst & IS.foldl' (+) 0
   let part2 =
         layers
           & find (IS.null . snd)
