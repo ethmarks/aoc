@@ -1,5 +1,9 @@
 *.txt
 
+# ignore IR
+*.o
+*.hi
+
 # ignores binaries
 20[0-9][0-9]/[0-9]
 20[0-9][0-9]/[0-9][0-9]
