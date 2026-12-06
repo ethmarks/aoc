@@ -7,24 +7,25 @@
 -- presses?
 --
 
-import Control.Monad (replicateM)
 import Data.Function ((&))
-import Data.List (nub, (\\))
+import Data.IntSet qualified as IS
+import Data.List (find)
+import Data.Maybe (fromJust)
 import Numeric (showOct)
 
 main :: IO ()
 main = do
   input <- getContents
   let buttons = words input
-  let layers = iterate (expand buttons) ([0], [0])
+  let layers = iterate (expand buttons) (IS.singleton 0, IS.singleton 0)
 
-  let part1 = layers !! 3 & fst & sum
+  let part1 = layers !! 3 & fst & IS.toList & sum
   let part2 =
         layers
-          & dropWhile (not . null . snd)
-          & (\(x : _) -> x)
+          & find (IS.null . snd)
+          & fromJust
           & fst
-          & sum
+          & IS.foldl' (+) 0
 
   print part1
   print part2
@@ -37,10 +38,11 @@ step buttons val =
     res <= 9999
   ]
 
-expand :: [String] -> ([Int], [Int]) -> ([Int], [Int])
-expand buttons (seen, frontier) = (seen ++ next, next)
+expand :: [String] -> (IS.IntSet, IS.IntSet) -> (IS.IntSet, IS.IntSet)
+expand buttons (seen, frontier) = (IS.union seen next, next)
   where
-    next = nub (concatMap (step buttons) frontier) \\ seen
+    candidates = IS.fromList (concatMap (step buttons) (IS.toList frontier))
+    next = IS.difference candidates seen
 
 press :: Int -> String -> Int
 press val "[bksp]" = val `div` 10
@@ -53,3 +55,4 @@ press val ('[' : a : '-' : '>' : b : ']' : []) =
 press val ('[' : '/' : a : ']' : []) = val `div` (read [a])
 press val ('[' : '*' : a : ']' : []) = val * (read [a])
 press val ('[' : a : ']' : []) = val * 10 + (read [a])
+press _ _ = error "unable to parse button"
