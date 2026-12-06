@@ -18,47 +18,42 @@ import Data.Text.IO qualified as TIO
 main :: IO ()
 main = do
   input <- TIO.readFile "2026/6.txt"
-  let connections = foldl' parse M.empty (T.lines input)
 
+  let connections = foldl' parse M.empty (T.lines input)
   let row0 = firstRow connections
-  let grid :: Grid =
+  let rows =
         iterate (nextRow connections) (S.fromList row0, row0)
           & take (length row0)
           & map snd
-          & coordify
-          & concat
-          & M.fromList
+  let grid :: Grid =
+        M.fromList
+          [ (cell, (r, c))
+          | (r, row) <- zip [0 ..] rows,
+            (c, cell) <- zip [0 ..] row
+          ]
 
-  let part1 =
-        grid
-          & M.filter (== (midpoint, midpoint))
-          & M.findMin
-          & fst
+  let part1 = rows !! midpoint !! midpoint
         where
           midpoint = (length row0 - 1) `div` 2
 
-  let part2 = shift p2026
+  let part2 = transform (grid M.! "2026")
         where
           p2 = grid M.! "2"
           p3 = grid M.! "3"
-          p2026 = grid M.! "2026"
+          transforms = map (\sym -> apply sym grid) symmetries
+          Just transform =
+            find (\t -> t p2 == (29, 59) && t p3 == (56, 35)) transforms
 
-          transforms = map (\sym -> transform sym grid) symmetries
-          -- running out of synonyms for "transform" lol
-          Just shift = find (\move -> move p2 == (29, 59) && move p3 == (56, 35)) transforms
+  putStrLn $ T.unpack part1
+  putStrLn $ (show $ fst part2) ++ "," ++ (show $ snd part2)
 
-  print part1
-  print part2
+type Grid = M.Map T.Text (Int, Int)
 
-type Coord = (Int, Int)
+type Transform = (Int, Int) -> (Int, Int)
 
-type Grid = M.Map T.Text Coord
+type Connections = M.Map T.Text (S.Set T.Text)
 
-type Symmetry = Coord -> Coord
-
-type Transform = Coord -> Coord
-
-symmetries :: [Symmetry]
+symmetries :: [Transform]
 symmetries =
   [ \(r, c) -> (r, c),
     \(r, c) -> (r, -c),
@@ -70,8 +65,10 @@ symmetries =
     \(r, c) -> (-c, -r)
   ]
 
-transform :: Symmetry -> Grid -> Transform
-transform sym grid = \p -> let (x, y) = sym p in (x + dx, y + dy)
+-- applies the symmetry, then shifts each point so that the "1" node is
+-- correctly positioned
+apply :: Transform -> Grid -> Transform
+apply sym grid = \p -> let (x, y) = sym p in (x + dx, y + dy)
   where
     (x1, y1) = sym $ grid M.! "1"
     (dx, dy) = (47 - x1, 30 - y1)
@@ -82,12 +79,6 @@ nextRow connections (placed, prevRow) = (placedNext, rowNext)
     down x = placed & S.difference (connections M.! x) & S.findMin
     rowNext = map down prevRow
     placedNext = S.union placed (S.fromList rowNext)
-
-coordify :: [[a]] -> [[(a, (Int, Int))]]
-coordify list =
-  [ [(cell, (r, c)) | (c, cell) <- zip [0 ..] row]
-  | (r, row) <- zip [0 ..] list
-  ]
 
 firstRow :: Connections -> [T.Text]
 firstRow connections = reverse (go [c1, c0])
@@ -107,8 +98,6 @@ firstRow connections = reverse (go [c1, c0])
         neighbors = S.toList (connections M.! curr)
         Just next = find (\n -> n `notElem` visited && degree n <= 3) neighbors
 
-type Connections = M.Map T.Text (S.Set T.Text)
-
 parse :: Connections -> T.Text -> Connections
 parse acc line =
   foldr (\connect acc -> M.insertWith S.union connect (S.singleton node) acc) acc' connects
@@ -119,22 +108,15 @@ parse acc line =
 
 -- my original algorithm for part 1, when I was procrastinating on building the
 -- grid because I didn't think I needed to
-peel :: Connections -> T.Text
+peel :: Connections -> Maybe T.Text
 peel connections =
   connections
     & iterate step
-    & dropWhile (\map -> M.size map > 1)
-    & hd
-    & M.findMin
-    & fst
+    & find ((== 1) . M.size)
+    & fmap (fst . M.findMin)
   where
     step :: Connections -> Connections
     step m = M.map (S.intersection alive) filtered
       where
-        filtered = M.filter (\set -> S.size set == 4) m
+        filtered = M.filter ((== 4) . S.size) m
         alive = M.keysSet filtered
-
--- if -Wall doesn't want me to use `head`, ill just make my own :/
-hd :: [a] -> a
-hd [] = error "empty list passed to head"
-hd (x : _) = x
