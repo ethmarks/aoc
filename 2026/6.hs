@@ -38,14 +38,15 @@ main = do
 
   let part2 = transform (grid M.! "2026")
         where
+          p1 = grid M.! "1"
           p2 = grid M.! "2"
           p3 = grid M.! "3"
-          transforms = map (\sym -> apply sym grid) symmetries
+          transforms = map (apply p1) symmetries
           Just transform =
             find (\t -> t p2 == (29, 59) && t p3 == (56, 35)) transforms
 
   putStrLn $ T.unpack part1
-  putStrLn $ (show $ fst part2) ++ "," ++ (show $ snd part2)
+  putStrLn $ show (fst part2) ++ "," ++ show (snd part2)
 
 type Grid = M.Map T.Text (Int, Int)
 
@@ -67,10 +68,11 @@ symmetries =
 
 -- applies the symmetry, then shifts each point so that the "1" node is
 -- correctly positioned
-apply :: Transform -> Grid -> Transform
-apply sym grid = \p -> let (x, y) = sym p in (x + dx, y + dy)
+apply :: (Int, Int) -> Transform -> Transform
+apply p1 sym p = (x + dx, y + dy)
   where
-    (x1, y1) = sym $ grid M.! "1"
+    (x, y) = sym p
+    (x1, y1) = sym p1
     (dx, dy) = (47 - x1, 30 - y1)
 
 nextRow :: Connections -> (S.Set T.Text, [T.Text]) -> (S.Set T.Text, [T.Text])
