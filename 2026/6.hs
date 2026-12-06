@@ -11,6 +11,7 @@
 import Data.Function ((&))
 import Data.List (find)
 import Data.Map.Strict qualified as M
+import Data.Maybe (fromJust)
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.IO qualified as TIO
@@ -41,9 +42,11 @@ main = do
           p1 = grid M.! "1"
           p2 = grid M.! "2"
           p3 = grid M.! "3"
-          transforms = map (apply p1) symmetries
-          Just transform =
-            find (\t -> t p2 == (29, 59) && t p3 == (56, 35)) transforms
+          transform =
+            symmetries
+              & map (apply p1)
+              & find (\t -> t p2 == (29, 59) && t p3 == (56, 35))
+              & fromJust
 
   putStrLn $ T.unpack part1
   putStrLn $ show (fst part2) ++ "," ++ show (snd part2)
