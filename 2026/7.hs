@@ -5,6 +5,9 @@
 -- unrelated instructions in there for non-shovel things. What are
 -- the coordinates of the SHOVEL?
 --
+-- Part 2: Check your location instructions again. What are the
+-- coordinates of the X?
+--
 
 import Data.Map qualified as M
 
@@ -12,12 +15,14 @@ main :: IO ()
 main = do
   input <- getContents
 
-  let rules = M.fromList $ map parse (lines input)
+  let rules = map parse (lines input)
   let resolved = solve rules
 
   let part1 = resolved M.! (Id "SHOVEL")
+  let part2 = resolved M.! (Id "X")
 
   print part1
+  print part2
 
 type Point = (Int, Int)
 
@@ -30,20 +35,38 @@ data Rule
   | From Point Id
   deriving (Show)
 
-solve :: M.Map Id Rule -> M.Map Id Point
-solve rules = resolved
+solve :: [(Id, Rule)] -> M.Map Id Point
+solve rules = go initial
   where
-    resolved = M.map eval rules
+    initial :: M.Map Id Point
+    initial = M.fromList $ [(ident, p) | (ident, At p) <- rules]
 
-    eval :: Rule -> Point
-    eval (At p) = p
-    eval (From (dx, dy) ref) =
-      let (rx, ry) = resolved M.! ref
-       in (rx + dx, ry + dy)
-    eval (Between a b) =
-      let (ax, ay) = resolved M.! a
-          (bx, by) = resolved M.! b
-       in (((ax + bx) `div` 2), ((ay + by) `div` 2))
+    go :: M.Map Id Point -> M.Map Id Point
+    go known
+      | M.size next == M.size known = known
+      | otherwise = go next
+      where
+        next = foldl step known rules
+
+    step :: M.Map Id Point -> (Id, Rule) -> M.Map Id Point
+    step m (ident, At p) = M.insert ident p m
+    step m (ident, From (dx, dy) ref) =
+      case (M.lookup ident m, M.lookup ref m) of
+        (Nothing, Just (rx, ry)) -> M.insert ident (rx + dx, ry + dy) m
+        (Just (ix, iy), Nothing) -> M.insert ref (ix - dx, iy - dy) m
+        _ -> m
+    step m (ident, Between a b) =
+      case (M.lookup ident m, M.lookup a m, M.lookup b m) of
+        -- i = (a+b)/2
+        (Nothing, Just (ax, ay), Just (bx, by)) ->
+          M.insert ident ((ax + bx) `div` 2, (ay + by) `div` 2) m
+        -- a = 2i - b
+        (Just (ix, iy), Nothing, Just (bx, by)) ->
+          M.insert a (2 * ix - bx, (2 * iy - by)) m
+        -- b = 2i - a
+        (Just (ix, iy), Just (ax, ay), Nothing) ->
+          M.insert b (2 * ix - ax, (2 * iy - ay)) m
+        _ -> m
 
 parse :: String -> (Id, Rule)
 parse input = case splitTokens input of
