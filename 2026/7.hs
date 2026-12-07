@@ -9,8 +9,11 @@
 -- coordinates of the X?
 --
 
+import Data.Function ((&))
+import Data.List (find)
 import Data.Map qualified as M
-import Data.Ratio ((%))
+import Data.Maybe (fromJust)
+import Data.Ratio (numerator, (%))
 
 main :: IO ()
 main = do
@@ -19,11 +22,60 @@ main = do
   let xs = map (parse fst) (lines input)
   let ys = map (parse snd) (lines input)
 
-  print (xs, ys)
+  let solvedXs = solve xs
+  let solvedYs = solve ys
 
-type Row = (M.Map String Rational, Rational)
+  let part1 = (extract solvedXs "SHOVEL", extract solvedYs "SHOVEL")
+  let part2 = (extract solvedXs "X", extract solvedYs "X")
 
-parse :: ((String, String) -> String) -> String -> Row
+  putStrLn $ show (fst part1) ++ "," ++ show (snd part1)
+  putStrLn $ show (fst part2) ++ "," ++ show (snd part2)
+
+type Row = M.Map String Rational
+
+-- row, right hand side
+type AugRow = (Row, Rational)
+
+extract :: [AugRow] -> String -> Integer
+extract solved ident =
+  solved
+    & find (\(row, _) -> fst (M.findMin row) == ident)
+    & fromJust
+    & snd
+    & numerator
+
+solve :: [AugRow] -> [AugRow]
+solve rows = snd $ go (rows, [])
+  where
+    go :: ([AugRow], [AugRow]) -> ([AugRow], [AugRow])
+    go ([], completed) = ([], completed)
+    go ((pivotRow : rest), completed)
+      | M.null (fst pivotRow) =
+          if (snd pivotRow) == 0
+            then go (rest, completed)
+            else error "inconsistent"
+      | otherwise = go (newRest, (normPivotRow : newCompleted))
+      where
+        (pivotIdent, pivotCoeff) = M.findMin (fst pivotRow)
+        normPivotRow = divRow pivotCoeff pivotRow
+        newRest = map (subRow pivotIdent normPivotRow) rest
+        newCompleted = map (subRow pivotIdent normPivotRow) completed
+
+divRow :: Rational -> AugRow -> AugRow
+divRow divisor (row, rhs) = (M.map (\val -> val / divisor) row, rhs / divisor)
+
+subRow :: String -> AugRow -> AugRow -> AugRow
+subRow ident (pivotRow, pivotRhs) (targetRow, targetRhs) = (newRow, newRhs)
+  where
+    factor = M.findWithDefault 0 ident targetRow
+    newRow =
+      pivotRow
+        & M.map (* negate factor)
+        & M.unionWith (+) targetRow
+        & M.filter (/= 0)
+    newRhs = targetRhs - factor * pivotRhs
+
+parse :: ((String, String) -> String) -> String -> AugRow
 parse select input = case splitTokens input of
   [ident, "is", "at", x, y] ->
     (M.singleton ident 1, parseInt (select (x, y)) % 1)
