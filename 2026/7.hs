@@ -16,7 +16,7 @@ main = do
   input <- getContents
 
   let rules = map parse (lines input)
-  let resolved = solve rules
+  let (resolved, aliases) = solve rules
 
   let part1 = resolved M.! (Id "SHOVEL")
   let part2 = resolved M.! (Id "X")
@@ -33,18 +33,24 @@ data Rule
   = At Point
   | Between Id Id
   | From Point Id
-  deriving (Show)
+  deriving (Show, Eq, Ord)
 
-solve :: [(Id, Rule)] -> M.Map Id Point
-solve rules = go initial
+type Resolves = M.Map Id Point
+
+type Aliases = M.Map Id Id
+
+type State = (Resolves, Aliases)
+
+solve :: [(Id, Rule)] -> State
+solve rules = go (initial, M.empty)
   where
-    initial :: M.Map Id Point
+    initial :: Resolves
     initial = M.fromList $ [(ident, p) | (ident, At p) <- rules]
 
-    go :: M.Map Id Point -> M.Map Id Point
-    go known
-      | M.size next == M.size known = known
-      | otherwise = go next
+    go :: State -> State
+    go (known, aliases)
+      | M.size next == M.size known = (known, aliases)
+      | otherwise = go (next, aliases)
       where
         next = foldl step known rules
 
@@ -67,6 +73,33 @@ solve rules = go initial
         (Just (ix, iy), Just (ax, ay), Nothing) ->
           M.insert b (2 * ix - ax, (2 * iy - ay)) m
         _ -> m
+
+    findAliases :: Aliases -> [(Id, Rule)] -> Aliases
+    findAliases aliases rules = aliases
+      where
+        normRules = map (normalize aliases) rules
+
+    normalize :: Aliases -> (Id, Rule) -> (Id, Rule)
+    normalize aliases (ident, At p) =
+      (canon aliases ident, At p)
+    normalize aliases (ident, From d ref) =
+      (canon aliases ident, From d (canon aliases ref))
+    normalize aliases (ident, Between a b) =
+      (canon aliases ident, Between (min ca cb) (max ca cb))
+      where
+        ca = canon aliases a
+        cb = canon aliases b
+
+    merge :: Id -> Id -> Aliases -> Aliases
+    merge x y aliases
+      | cx == cy = aliases
+      | otherwise = M.insert (max cx cy) (min cx cy) aliases
+      where
+        cx = canon aliases x
+        cy = canon aliases y
+
+canon :: Aliases -> Id -> Id
+canon aliases i = maybe i (canon aliases) (M.lookup i aliases)
 
 parse :: String -> (Id, Rule)
 parse input = case splitTokens input of
