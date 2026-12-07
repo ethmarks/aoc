@@ -19,47 +19,47 @@ main :: IO ()
 main = do
   input <- getContents
 
-  let xs = map (parse fst) (lines input)
-  let ys = map (parse snd) (lines input)
+  let xs = solve fst input
+  let ys = solve snd input
 
-  let solvedXs = solve xs
-  let solvedYs = solve ys
+  let part1 = (extract xs "SHOVEL") ++ "," ++ (extract ys "SHOVEL")
+  let part2 = (extract xs "X") ++ "," ++ (extract ys "X")
 
-  let part1 = (extract solvedXs "SHOVEL", extract solvedYs "SHOVEL")
-  let part2 = (extract solvedXs "X", extract solvedYs "X")
-
-  putStrLn $ show (fst part1) ++ "," ++ show (snd part1)
-  putStrLn $ show (fst part2) ++ "," ++ show (snd part2)
+  putStrLn part1
+  putStrLn part2
 
 type Row = M.Map String Rational
 
 -- row, right hand side
 type AugRow = (Row, Rational)
 
-extract :: [AugRow] -> String -> Integer
+extract :: [AugRow] -> String -> String
 extract solved ident =
   solved
     & find (\(row, _) -> fst (M.findMin row) == ident)
     & fromJust
     & snd
     & numerator
+    & show
 
-solve :: [AugRow] -> [AugRow]
-solve rows = snd $ go (rows, [])
+solve :: ((String, String) -> String) -> String -> [AugRow]
+solve select input =
+  input
+    & lines
+    & map (parse select)
+    & gauss []
+    & fst
+
+gauss :: [AugRow] -> [AugRow] -> ([AugRow], [AugRow])
+gauss completed [] = (completed, [])
+gauss completed (pivotRow : rest)
+  | M.null (fst pivotRow) = gauss completed rest
+  | otherwise = gauss (normPivotRow : newCompleted) newRest
   where
-    go :: ([AugRow], [AugRow]) -> ([AugRow], [AugRow])
-    go ([], completed) = ([], completed)
-    go ((pivotRow : rest), completed)
-      | M.null (fst pivotRow) =
-          if (snd pivotRow) == 0
-            then go (rest, completed)
-            else error "inconsistent"
-      | otherwise = go (newRest, (normPivotRow : newCompleted))
-      where
-        (pivotIdent, pivotCoeff) = M.findMin (fst pivotRow)
-        normPivotRow = divRow pivotCoeff pivotRow
-        newRest = map (subRow pivotIdent normPivotRow) rest
-        newCompleted = map (subRow pivotIdent normPivotRow) completed
+    (pivotIdent, pivotCoeff) = M.findMin (fst pivotRow)
+    normPivotRow = divRow pivotCoeff pivotRow
+    newRest = map (subRow pivotIdent normPivotRow) rest
+    newCompleted = map (subRow pivotIdent normPivotRow) completed
 
 divRow :: Rational -> AugRow -> AugRow
 divRow divisor (row, rhs) = (M.map (\val -> val / divisor) row, rhs / divisor)
