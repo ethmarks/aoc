@@ -6,8 +6,7 @@
 -- Part 2: Add 100000000000000 to your password start. What is the new password?
 --
 
-import Data.Function ((&))
-import Data.List (find, stripPrefix)
+import Data.List (stripPrefix)
 import Data.Maybe (fromJust)
 
 main :: IO ()
@@ -15,11 +14,9 @@ main = do
   input <- getContents
 
   let [l1, l2, l3] = lines input
-      Just seed = stripPrefix "Seed: " l1
-      Just startStr = stripPrefix "Password start: " l2
-      Just lenStr = stripPrefix "Password length: " l3
-      start = read startStr
-      len = read lenStr
+      seed = fromJust $ stripPrefix "Seed: " l1
+      start = read $ fromJust $ stripPrefix "Password start: " l2
+      len = read $ fromJust $ stripPrefix "Password length: " l3
 
   let part1 = solve seed (start) len
   let part2 = solve seed (start + 100000000000000) len
@@ -35,18 +32,19 @@ charAt seed idx = go idx
   where
     seedLen = length seed
 
-    lenAfter n = seedLen + n * (n + 1) `div` 2
+    idxAt step = seedLen + step * (step + 1) `div` 2
 
-    getStep idx = until (\n -> lenAfter n >= idx) (+ 1) (max 1 quadratic)
+    getStep idx = until ((>= idx) . idxAt) (+ 1) (max 1 approx)
       where
-        discriminant = fromIntegral (2 * (idx - seedLen)) :: Double
-        quadratic = floor ((sqrt (1 + 4 * discriminant) - 1) / 2)
+        -- quadratic formula
+        d = fromIntegral (2 * (idx - seedLen)) :: Double
+        approx = floor ((sqrt (1 + 4 * d) - 1) / 2)
 
     go :: Int -> Char
-    go idx
-      | idx <= seedLen = seed !! (idx - 1)
+    go currIdx
+      | currIdx <= seedLen = seed !! (currIdx - 1)
       | otherwise = go sourceIdx
       where
-        step = getStep idx
-        prevLen = lenAfter (step - 1)
-        sourceIdx = prevLen + 2 * step - idx
+        step = getStep currIdx
+        prevIdx = idxAt (step - 1)
+        sourceIdx = prevIdx + 2 * step - currIdx
