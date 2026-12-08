@@ -9,7 +9,7 @@ started working through the backlog of past years' puzzles, but there's hundreds
 of them, so it's taking quite a while.
 
 All of my solutions are in [**Haskell**](https://www.haskell.org/) (unless I
-decide to switch languages as some point), because it's a really interesting
+decide to switch languages at some point), because it's a really interesting
 language and you should use it. Each file is self-contained and only uses
 [`base`](https://hackage.haskell.org/package/base), because importing files and
 packages in Haskell is a minor hassle and I don't want to deal with it.
@@ -28,8 +28,8 @@ Prereqs:
   using GHC 9.10.3)
 - [Just](https://github.com/casey/just#installation) for convenient command
   running (any version is probably fine, idk)
-- [hyperfine](https://gihub.com/sharkdp/hyperfine#installation) for benchmarking
-  (must be v2.0.0 or higher)
+- [hyperfine](https://github.com/sharkdp/hyperfine#installation) for
+  benchmarking (must be v2.0.0 or higher)
 
 Also note that I've only tested this on Linux.
 
@@ -42,8 +42,8 @@ order, and default to using the current day of the month and year. So
 `just run 1 2015` will run day 1 of 2015.
 
 - `run`: runs using `runghc` interpreter. Fast startup with no compilation time
-  delay, but also no compiler optimizations, so it's be slower. Aliased to `d`
-  (for 'day') and `r`.
+  delay, but also no compiler optimizations, so it's slower. Aliased to `d` (for
+  'day') and `r`.
 - `compile`: compiles into a binary using GHC at O2 optimization level (the
   highest level). Saves the output to the same filename as the input but without
   the `.hs`, so `2015/1.hs` becomes `2015/1`. It usually only takes a few
@@ -54,7 +54,7 @@ order, and default to using the current day of the month and year. So
   to `b`.
 - `purge`: removes all `.o`, `.hi` (intermediate files produced by GHC) and
   binary files from every directory. Just so that they don't clutter up my
-  navigator pane). Aliased to `p`.
+  navigator pane. Aliased to `p`.
 
 For example, to compile and benchmark day 8 of 2026, you might run:
 
