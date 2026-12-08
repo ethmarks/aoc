@@ -2,9 +2,21 @@
 
 My solutions to [Advent of Code](https://adventofcode.com/)!
 
+## About
+
+I started Advent of Code in 2026 because it sounded like a fun challenge. I've
+started working through the backlog of past years' puzzles, but there's hundreds
+of them, so it's taking quite a while.
+
+All of my solutions are in [**Haskell**](https://www.haskell.org/) (unless I
+decide to switch languages as some point), because it's a really interesting
+language and you should use it. Each file is self-contained and only uses
+[`base`](https://hackage.haskell.org/package/base), because importing files and
+packages in Haskell is a minor hassle and I don't want to deal with it.
+
 ## Usage
 
-This section is mostly so I don't forget how my tooling works, haha.
+This section is mostly so I don't forget how my tooling works.
 
 Note that you'll need to provide your own input files. The expected format is
 pretty self-explanatory: to add an input for `2015/1.hs`, save it as
