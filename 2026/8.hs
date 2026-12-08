@@ -7,23 +7,28 @@
 --
 
 import Data.Function ((&))
-import Data.List (find)
+import Data.List (find, stripPrefix)
 import Data.Maybe (fromJust)
 
 main :: IO ()
 main = do
   input <- getContents
 
-  -- parsing comes later
-  let seed = "mqgvswdt"
-  let start = 1243
-  let len = 16
+  let [l1, l2, l3] = lines input
+      Just seed = stripPrefix "Seed: " l1
+      Just startStr = stripPrefix "Password start: " l2
+      Just lenStr = stripPrefix "Password length: " l3
+      start = read startStr
+      len = read lenStr
 
   let part1 = solve seed (start) len
   let part2 = solve seed (start + 100000000000000) len
 
-  print part1
-  print part2
+  putStrLn part1
+  putStrLn part2
+
+solve :: String -> Int -> Int -> String
+solve seed start len = [charAt seed i | i <- [start .. start + len - 1]]
 
 charAt :: String -> Int -> Char
 charAt seed idx = go idx
@@ -45,16 +50,3 @@ charAt seed idx = go idx
         step = getStep idx
         prevLen = lenAfter (step - 1)
         sourceIdx = prevLen + 2 * step - idx
-
-solve :: String -> Int -> Int -> String
-solve seed start len =
-  [charAt seed i | i <- [start .. start + len - 1]]
-
-step :: (String, Int) -> (String, Int)
-step (str, n) = (str ++ newchars, n + 1)
-  where
-    newchars =
-      str
-        & drop (n - 1)
-        & take n
-        & reverse
