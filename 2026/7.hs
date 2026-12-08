@@ -54,26 +54,27 @@ gauss :: [AugRow] -> [AugRow] -> ([AugRow], [AugRow])
 gauss completed [] = (completed, [])
 gauss completed (pivotRow : rest)
   | M.null (fst pivotRow) = gauss completed rest
-  | otherwise = gauss (normPivotRow : newCompleted) newRest
+  | otherwise = gauss (normPivotRow : eliminate completed) (eliminate rest)
   where
     (pivotIdent, pivotCoeff) = M.findMin (fst pivotRow)
     normPivotRow = divRow pivotCoeff pivotRow
-    newRest = map (subRow pivotIdent normPivotRow) rest
-    newCompleted = map (subRow pivotIdent normPivotRow) completed
+    eliminate = map (subRow pivotIdent normPivotRow)
 
 divRow :: Rational -> AugRow -> AugRow
 divRow divisor (row, rhs) = (M.map (\val -> val / divisor) row, rhs / divisor)
 
 subRow :: String -> AugRow -> AugRow -> AugRow
-subRow ident (pivotRow, pivotRhs) (targetRow, targetRhs) = (newRow, newRhs)
-  where
-    factor = M.findWithDefault 0 ident targetRow
-    newRow =
-      pivotRow
-        & M.map (* negate factor)
-        & M.unionWith (+) targetRow
-        & M.filter (/= 0)
-    newRhs = targetRhs - factor * pivotRhs
+subRow ident (pivotRow, pivotRhs) (targetRow, targetRhs) =
+  case M.lookup ident targetRow of
+    Nothing -> (targetRow, targetRhs)
+    Just factor -> (newRow, newRhs)
+      where
+        newRhs = targetRhs - factor * pivotRhs
+        newRow =
+          pivotRow
+            & M.map (* negate factor)
+            & M.unionWith (+) targetRow
+            & M.filter (/= 0)
 
 parse :: ((String, String) -> String) -> String -> AugRow
 parse select input = case splitTokens input of
