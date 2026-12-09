@@ -4,6 +4,7 @@
 -- serve machine's mainboard. How many microseconds would it take to print a
 -- partially-repaired mainboard with as many traces as you can deduce?
 --
+{-# LANGUAGE LambdaCase #-}
 
 import Data.Function ((&))
 import Data.Map qualified as M
@@ -40,36 +41,35 @@ solve1 wave =
     & iterate (\w -> M.mapWithKey (step w) w)
     & (\x -> zip x (drop 1 x))
     & dropWhile (uncurry (/=))
-    & (\(x : _) -> x)
+    & (\(x : _) -> x) -- head
     & fst
     & M.toList
-    & map (\(coord, superpos) -> cost coord superpos)
+    & map cost
     & sum
 
 parse :: String -> Wave
 parse input =
   M.fromList
-    [ ((r, c), superpos)
+    [ ((r, c), superposition tile)
     | (r, line) <- zip [0 ..] (lines input),
       (c, char) <- zip [0 ..] line,
-      let tile = parseChar char,
-      tile /= Nothing,
-      let superpos = superposition $ fromJust tile
+      Just tile <- [parseChar char]
     ]
   where
     parseChar :: Char -> Maybe Tile
-    parseChar '#' = Just Obstruction
-    parseChar '.' = Just Trace
-    parseChar '|' = Just Vertical
-    parseChar '-' = Just Horizontal
-    parseChar 'F' = Just TopLeft
-    parseChar '7' = Just TopRight
-    parseChar 'L' = Just BottomLeft
-    parseChar 'J' = Just BottomRight
-    parseChar _ = Nothing
+    parseChar = \case
+      '#' -> Just Obstruction
+      '.' -> Just Trace
+      '|' -> Just Vertical
+      '-' -> Just Horizontal
+      'F' -> Just TopLeft
+      '7' -> Just TopRight
+      'L' -> Just BottomLeft
+      'J' -> Just BottomRight
+      _ -> Nothing
 
 step :: Wave -> Coord -> [Tile] -> [Tile]
-step _ _ [Obstruction] = [Obstruction]
+step _ _ [tile] = [tile]
 step wave (r, c) candidates = filter compatible candidates
   where
     compatible :: Tile -> Bool
@@ -91,40 +91,41 @@ directions =
     ((0, -1), left, right),
     ((0, 1), right, left)
   ]
-  where
-    up, down, left, right :: Socket -> Int
-    up (u, _, _, _) = u
-    down (_, d, _, _) = d
-    left (_, _, l, _) = l
-    right (_, _, _, r) = r
 
 -- up down left right
-type Socket = (Int, Int, Int, Int)
+data Socket = Socket
+  { up :: Int,
+    down :: Int,
+    left :: Int,
+    right :: Int
+  }
 
 socket :: Tile -> Socket
-socket Obstruction = (0, 0, 0, 0)
-socket Trace = (1, 1, 1, 1)
-socket Vertical = (1, 1, 0, 0)
-socket Horizontal = (0, 0, 1, 1)
-socket TopLeft = (0, 1, 0, 1)
-socket TopRight = (0, 1, 1, 0)
-socket BottomLeft = (1, 0, 0, 1)
-socket BottomRight = (1, 0, 1, 0)
+socket = \case
+  Obstruction -> Socket 0 0 0 0
+  Trace -> Socket 1 1 1 1
+  Vertical -> Socket 1 1 0 0
+  Horizontal -> Socket 0 0 1 1
+  TopLeft -> Socket 0 1 0 1
+  TopRight -> Socket 0 1 1 0
+  BottomLeft -> Socket 1 0 0 1
+  BottomRight -> Socket 1 0 1 0
 
 superposition :: Tile -> [Tile]
 superposition Trace = [Vertical, Horizontal, TopLeft, TopRight, BottomLeft, BottomRight]
 superposition a = [a]
 
-cost :: Coord -> [Tile] -> Int
-cost (r, c) [tile] = 1 + r + 1000 * c * microseconds tile
-cost _ _ = 0
+cost :: (Coord, [Tile]) -> Int
+cost ((r, c), [tile]) = 1 + r + 1000 * c * microseconds tile
+cost (_, _) = 0
 
 microseconds :: Tile -> Int
-microseconds Obstruction = 0
-microseconds Trace = 0
-microseconds Vertical = 2
-microseconds Horizontal = 3
-microseconds TopLeft = 5
-microseconds TopRight = 7
-microseconds BottomLeft = 11
-microseconds BottomRight = 13
+microseconds = \case
+  Obstruction -> 0
+  Trace -> 0
+  Vertical -> 2
+  Horizontal -> 3
+  TopLeft -> 5
+  TopRight -> 7
+  BottomLeft -> 11
+  BottomRight -> 13
