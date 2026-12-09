@@ -8,6 +8,9 @@
 --
 {-# LANGUAGE OverloadedStrings #-}
 
+import Data.Function ((&))
+import Data.List (sortOn)
+import Data.Ord (Down (..), comparing)
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.IO qualified as TIO
@@ -40,19 +43,27 @@ solve1 reds =
 
 solve2 :: [Pos] -> Int
 solve2 reds =
-  maximum
-    [ (abs (bx - ax) + 1) * (abs (by - ay) + 1)
-    | (ax, ay) <- reds,
-      (bx, by) <- reds,
-      checkRect (ax, ay) (bx, by)
-    ]
+  candidates
+    & sortOn (Down . snd)
+    & filter (checkRect . fst)
+    & (\(x : _) -> x)
+    & snd
   where
     maxs = maxVals reds
     blocked = border reds
     outside = flood maxs blocked [(0, 0)]
 
-    checkRect :: Pos -> Pos -> Bool
-    checkRect (ax, ay) (bx, by) =
+    area (ax, ay) (bx, by) = (abs (bx - ax) + 1) * (abs (by - ay) + 1)
+
+    candidates :: [((Pos, Pos), Int)]
+    candidates =
+      [ ((a, b), area a b)
+      | a <- reds,
+        b <- reds
+      ]
+
+    checkRect :: (Pos, Pos) -> Bool
+    checkRect ((ax, ay), (bx, by)) =
       not $
         or
           [ S.member (x, y) outside
