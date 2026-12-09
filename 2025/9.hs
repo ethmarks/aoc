@@ -9,8 +9,8 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 import Data.Function ((&))
-import Data.List (nub, sort, sortOn)
-import Data.Map.Strict qualified as M
+import Data.IntMap qualified as IM
+import Data.List (nub, sort, sortOn, tails)
 import Data.Ord (Down (..))
 import Data.Set qualified as S
 import Data.Text qualified as T
@@ -47,24 +47,24 @@ solve2 reds =
   reds
     & candidates toC
     & sortOn (Down . snd)
-    & filter ((checkRect outside) . fst)
+    & filter (checkRect outside . fst)
     & (\(x : _) -> x)
     & snd
   where
     cxs = compress . map fst $ reds
     cys = compress . map snd $ reds
-    toC (x, y) = (cxs M.! x, cys M.! y)
+    toC (x, y) = (cxs IM.! x, cys IM.! y)
     cReds = map toC reds
 
-    maxs = (M.size cxs - 1, M.size cys - 1)
-    blocked = border cReds
+    maxs = (IM.size cxs - 1, IM.size cys - 1)
+    blocked = greens cReds
     outside = flood maxs blocked [(0, 0)]
 
 candidates :: (Pos -> Pos) -> [Pos] -> [((Pos, Pos), Int)]
 candidates toC reds =
   [ ((toC a, toC b), area a b)
-  | a <- reds,
-    b <- reds
+  | (a : rest) <- tails reds,
+    b <- rest
   ]
 
 area :: Pos -> Pos -> Int
@@ -79,7 +79,7 @@ checkRect outside ((ax, ay), (bx, by)) =
         y <- [min ay by .. max ay by]
       ]
 
-compress :: [Int] -> M.Map Int Int
+compress :: [Int] -> IM.IntMap Int
 compress xs =
   -- using xs because it's standard, but it could also be ys
   xs
@@ -88,10 +88,10 @@ compress xs =
     & nub
     & (\sorted -> (minimum sorted - 1) : sorted)
     & flip zip [0 ..]
-    & M.fromList
+    & IM.fromList
 
-border :: [Pos] -> S.Set Pos
-border cReds = S.fromList $ concatMap segment pairs
+greens :: [Pos] -> S.Set Pos
+greens cReds = S.fromList $ concatMap segment pairs
   where
     pairs = zip cReds (drop 1 cReds ++ take 1 cReds)
     segment :: (Pos, Pos) -> [Pos]
@@ -121,4 +121,5 @@ flood (maxX, maxY) blocked starts = go (S.fromList starts) starts
         visited' = S.union visited $ S.fromList nexts
 
 -- we all love Von Neumann neighborhood
+neighbors :: Pos -> [Pos]
 neighbors (x, y) = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
