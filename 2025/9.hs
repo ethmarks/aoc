@@ -9,8 +9,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 import Data.Function ((&))
-import Data.List (sortOn)
-import Data.Ord (Down (..), comparing)
+import Data.List (nub, sort, sortOn)
+import Data.Map.Strict qualified as M
+import Data.Ord (Down (..))
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.IO qualified as TIO
@@ -44,19 +45,24 @@ solve1 reds =
 solve2 :: [Pos] -> Int
 solve2 reds =
   reds
-    & candidates
+    & candidates toC
     & sortOn (Down . snd)
     & filter ((checkRect outside) . fst)
     & (\(x : _) -> x)
     & snd
   where
-    maxs = maxVals reds
-    blocked = border reds
+    cxs = compress . map fst $ reds
+    cys = compress . map snd $ reds
+    toC (x, y) = (cxs M.! x, cys M.! y)
+    cReds = map toC reds
+
+    maxs = (M.size cxs - 1, M.size cys - 1)
+    blocked = border cReds
     outside = flood maxs blocked [(0, 0)]
 
-candidates :: [Pos] -> [((Pos, Pos), Int)]
-candidates reds =
-  [ ((a, b), area a b)
+candidates :: (Pos -> Pos) -> [Pos] -> [((Pos, Pos), Int)]
+candidates toC reds =
+  [ ((toC a, toC b), area a b)
   | a <- reds,
     b <- reds
   ]
@@ -73,16 +79,21 @@ checkRect outside ((ax, ay), (bx, by)) =
         y <- [min ay by .. max ay by]
       ]
 
-maxVals :: [Pos] -> (Int, Int)
-maxVals reds = (maxX, maxY)
-  where
-    maxX = maximum $ map (fst) reds
-    maxY = maximum $ map (snd) reds
+compress :: [Int] -> M.Map Int Int
+compress xs =
+  -- using xs because it's standard, but it could also be ys
+  xs
+    & concatMap (\x -> [x, x + 1])
+    & sort
+    & nub
+    & (\sorted -> (minimum sorted - 1) : sorted)
+    & flip zip [0 ..]
+    & M.fromList
 
 border :: [Pos] -> S.Set Pos
-border reds = S.fromList $ concatMap segment pairs
+border cReds = S.fromList $ concatMap segment pairs
   where
-    pairs = zip reds (drop 1 reds ++ take 1 reds)
+    pairs = zip cReds (drop 1 cReds ++ take 1 cReds)
     segment :: (Pos, Pos) -> [Pos]
     segment ((ax, ay), (bx, by))
       | ax == bx = [(ax, y) | y <- [min ay by .. max ay by]]
