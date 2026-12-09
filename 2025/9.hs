@@ -43,9 +43,10 @@ solve1 reds =
 
 solve2 :: [Pos] -> Int
 solve2 reds =
-  candidates
+  reds
+    & candidates
     & sortOn (Down . snd)
-    & filter (checkRect . fst)
+    & filter ((checkRect outside) . fst)
     & (\(x : _) -> x)
     & snd
   where
@@ -53,23 +54,24 @@ solve2 reds =
     blocked = border reds
     outside = flood maxs blocked [(0, 0)]
 
-    area (ax, ay) (bx, by) = (abs (bx - ax) + 1) * (abs (by - ay) + 1)
+candidates :: [Pos] -> [((Pos, Pos), Int)]
+candidates reds =
+  [ ((a, b), area a b)
+  | a <- reds,
+    b <- reds
+  ]
 
-    candidates :: [((Pos, Pos), Int)]
-    candidates =
-      [ ((a, b), area a b)
-      | a <- reds,
-        b <- reds
+area :: Pos -> Pos -> Int
+area (ax, ay) (bx, by) = (abs (bx - ax) + 1) * (abs (by - ay) + 1)
+
+checkRect :: S.Set Pos -> (Pos, Pos) -> Bool
+checkRect outside ((ax, ay), (bx, by)) =
+  not $
+    or
+      [ S.member (x, y) outside
+      | x <- [min ax bx .. max ax bx],
+        y <- [min ay by .. max ay by]
       ]
-
-    checkRect :: (Pos, Pos) -> Bool
-    checkRect ((ax, ay), (bx, by)) =
-      not $
-        or
-          [ S.member (x, y) outside
-          | x <- [min ax bx .. max ax bx],
-            y <- [min ay by .. max ay by]
-          ]
 
 maxVals :: [Pos] -> (Int, Int)
 maxVals reds = (maxX, maxY)
