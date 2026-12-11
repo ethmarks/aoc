@@ -23,14 +23,30 @@ main = do
           step [] = Nothing
           step ls = Just . fmap (dropWhile null) $ break null ls
 
-  print $ map parse regions
+  let part1 =
+        regions
+          & map solveRegion
+          & product
+
+  print part1
 
 type Pos = (Int, Int)
 
 solveRegion :: String -> Int
-solveRegion input = 1
+solveRegion input =
+  robots
+    & map solveRobot
+    & sum
   where
     (walls, robots, shelters) = parse input
+
+    solveRobot :: Pos -> Int
+    solveRobot start =
+      start
+        & bfs walls shelters
+        & M.toList
+        & map snd
+        & sum
 
 bfs :: S.Set Pos -> S.Set Pos -> Pos -> M.Map Pos Int
 bfs walls ends start = go (S.singleton start) (S.singleton start) 0 M.empty
@@ -58,20 +74,20 @@ bfs walls ends start = go (S.singleton start) (S.singleton start) 0 M.empty
     neighbors :: Pos -> [Pos]
     neighbors (x, y) = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
 
-parse :: String -> (S.Set Pos, [Pos], [Pos])
+parse :: String -> (S.Set Pos, [Pos], S.Set Pos)
 parse input = case find (\(str, _, _, _, _) -> null str) layers of
   Just (_, _, walls, robots, shelters) -> (walls, robots, shelters)
   Nothing -> error "parse's go isn't consuming chars"
   where
-    layers = iterate go (input, (0, 0), S.empty, [], [])
+    layers = iterate go (input, (0, 0), S.empty, [], S.empty)
 
     go ::
-      (String, Pos, S.Set Pos, [Pos], [Pos]) ->
-      (String, Pos, S.Set Pos, [Pos], [Pos])
+      (String, Pos, S.Set Pos, [Pos], S.Set Pos) ->
+      (String, Pos, S.Set Pos, [Pos], S.Set Pos)
     go (char : rest, (r, c), walls, robots, shelters) = case char of
       '\n' -> (rest, (r + 1, 0), walls, robots, shelters)
       '@' -> (rest, (r, c + 1), walls, (r, c) : robots, shelters)
-      'S' -> (rest, (r, c + 1), walls, robots, (r, c) : shelters)
+      'S' -> (rest, (r, c + 1), walls, robots, S.insert (r, c) shelters)
       '#' -> (rest, (r, c + 1), S.insert (r, c) walls, robots, shelters)
       '.' -> (rest, (r, c + 1), walls, robots, shelters)
       x -> error $ "couldn't parse char: " ++ [x]
