@@ -7,6 +7,7 @@
 
 import Data.Function ((&))
 import Data.List (find, unfoldr)
+import Data.Map qualified as M
 import Data.Set qualified as S
 
 main :: IO ()
@@ -31,6 +32,32 @@ solveRegion input = 1
   where
     (walls, robots, shelters) = parse input
 
+bfs :: S.Set Pos -> S.Set Pos -> Pos -> M.Map Pos Int
+bfs walls ends start = go (S.singleton start) (S.singleton start) 0 M.empty
+  where
+    go :: S.Set Pos -> S.Set Pos -> Int -> M.Map Pos Int -> M.Map Pos Int
+    go visited frontier depth paths
+      | S.null frontier || M.size paths == S.size ends = paths
+      | otherwise =
+          go (S.union visited nexts) nexts (depth + 1) (M.union paths findings)
+      where
+        nexts :: S.Set Pos
+        nexts =
+          frontier
+            & S.toList
+            & concatMap neighbors
+            & S.fromList
+            & flip S.difference visited
+            & flip S.difference walls
+        findings :: M.Map Pos Int
+        findings =
+          frontier
+            & S.intersection ends
+            & M.fromSet (const depth)
+
+    neighbors :: Pos -> [Pos]
+    neighbors (x, y) = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+
 parse :: String -> (S.Set Pos, [Pos], [Pos])
 parse input = case find (\(str, _, _, _, _) -> null str) layers of
   Just (_, _, walls, robots, shelters) -> (walls, robots, shelters)
@@ -38,7 +65,9 @@ parse input = case find (\(str, _, _, _, _) -> null str) layers of
   where
     layers = iterate go (input, (0, 0), S.empty, [], [])
 
-    go :: (String, Pos, S.Set Pos, [Pos], [Pos]) -> (String, Pos, S.Set Pos, [Pos], [Pos])
+    go ::
+      (String, Pos, S.Set Pos, [Pos], [Pos]) ->
+      (String, Pos, S.Set Pos, [Pos], [Pos])
     go (char : rest, (r, c), walls, robots, shelters) = case char of
       '\n' -> (rest, (r + 1, 0), walls, robots, shelters)
       '@' -> (rest, (r, c + 1), walls, (r, c) : robots, shelters)
