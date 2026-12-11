@@ -35,28 +35,22 @@ type Pos = (Int, Int)
 solveRegion :: String -> Int
 solveRegion input =
   robots
-    & map solveRobot
+    & map (bfs walls shelters)
     & sum
   where
     (walls, robots, shelters) = parse input
 
-    solveRobot :: Pos -> Int
-    solveRobot start =
-      start
-        & bfs walls shelters
-        & M.toList
-        & map snd
-        & sum
-
-bfs :: S.Set Pos -> S.Set Pos -> Pos -> M.Map Pos Int
-bfs walls ends start = go (S.singleton start) (S.singleton start) 0 M.empty
+bfs :: S.Set Pos -> S.Set Pos -> Pos -> Int
+bfs walls shelters start = go (S.singleton start) (S.singleton start) 0
   where
-    go :: S.Set Pos -> S.Set Pos -> Int -> M.Map Pos Int -> M.Map Pos Int
-    go visited frontier depth paths
-      | S.null frontier || M.size paths == S.size ends = paths
+    go :: S.Set Pos -> S.Set Pos -> Int -> Int
+    go visited frontier depth
+      | S.null frontier || foundShelter = depth
       | otherwise =
-          go (S.union visited nexts) nexts (depth + 1) (M.union paths findings)
+          go (S.union visited nexts) nexts (depth + 1)
       where
+        foundShelter = not (S.disjoint frontier shelters)
+
         nexts :: S.Set Pos
         nexts =
           frontier
@@ -65,11 +59,6 @@ bfs walls ends start = go (S.singleton start) (S.singleton start) 0 M.empty
             & S.fromList
             & flip S.difference visited
             & flip S.difference walls
-        findings :: M.Map Pos Int
-        findings =
-          frontier
-            & S.intersection ends
-            & M.fromSet (const depth)
 
     neighbors :: Pos -> [Pos]
     neighbors (x, y) = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
